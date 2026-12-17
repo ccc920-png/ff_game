@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>雙人霓虹氣墊球 - Neon Air Hockey</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Noto Sans TC 與 Orbitron -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* 全域樣式設定 */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none; /* 防止平板與手機觸控拖曳時捲動或縮放畫面 */
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #05050a;
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(0, 243, 255, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(255, 0, 170, 0.08) 0%, transparent 40%);
+            color: #ffffff;
+            font-family: 'Noto Sans TC', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .font-orbitron {
+            font-family: 'Orbitron', 'Noto Sans TC', sans-serif;
+        }
+
+        /* 霓虹文字發光效果 */
+        .neon-text-cyan {
+            color: #00f3ff;
+            text-shadow: 0 0 8px rgba(0, 243, 255, 0.8), 0 0 20px rgba(0, 243, 255, 0.5);
+        }
+
+        .neon-text-magenta {
+            color: #ff00aa;
+            text-shadow: 0 0 8px rgba(255, 0, 170, 0.8), 0 0 20px rgba(255, 0, 170, 0.5);
+        }
+
+        .neon-text-white {
+            color: #ffffff;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.8), 0 0 18px rgba(255, 255, 255, 0.4);
+        }
+
+        /* 霓虹按鈕樣式 */
+        .neon-btn {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1.5px solid rgba(255, 255, 255, 0.25);
+            color: #e2e8f0;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(6px);
+            cursor: pointer;
+        }
+
+        .neon-btn:hover {
+            border-color: #00f3ff;
+            color: #00f3ff;
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .neon-btn:active {
+            transform: translateY(1px) scale(0.97);
+        }
+
+        .neon-btn-primary {
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.2), rgba(255, 0, 170, 0.2));
+            border: 2px solid #00f3ff;
+            color: #ffffff;
+            box-shadow: 0 0 16px rgba(0, 243, 255, 0.35), inset 0 0 10px rgba(0, 243, 255, 0.2);
+            transition: all 0.25s ease;
+        }
+
+        .neon-btn-primary:hover {
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.35), rgba(255, 0, 170, 0.35));
+            box-shadow: 0 0 24px rgba(0, 243, 255, 0.65), 0 0 36px rgba(255, 0, 170, 0.45);
+            transform: scale(1.04);
+        }
+
+        .score-option-btn.active {
+            border-color: #00f3ff;
+            background: rgba(0, 243, 255, 0.18);
+            color: #00f3ff;
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.45);
+        }
+
+        /* 遊戲容器與震動效果 */
+        #game-wrapper {
+            position: relative;
+            width: 96vw;
+            max-width: 1080px;
+            aspect-ratio: 16 / 9;
+            border-radius: 18px;
+            box-shadow: 
+                0 0 30px rgba(0, 243, 255, 0.15),
+                0 0 30px rgba(255, 0, 170, 0.15),
+                inset 0 0 20px rgba(0, 0, 0, 0.8);
+            overflow: hidden;
+            background: #080b14;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 鍵位徽章 */
+        .key-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 28px;
+            height: 28px;
+            padding: 0 6px;
+            border-radius: 6px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            box-shadow: 0 2px 0 rgba(255, 255, 255, 0.15);
+        }
+
+        .key-cyan {
+            border-color: rgba(0, 243, 255, 0.6);
+            color: #00f3ff;
+            box-shadow: 0 0 8px rgba(0, 243, 255, 0.25);
+        }
+
+        .key-magenta {
+            border-color: rgba(255, 0, 170, 0.6);
+            color: #ff00aa;
+            box-shadow: 0 0 8px rgba(255, 0, 170, 0.25);
+        }
+    </style>
+</head>
+<body class="p-2 sm:p-4">
+
+    <!-- 頂部計分與控制列 -->
+    <header class="w-full max-w-[1080px] flex items-center justify-between gap-2 mb-2 sm:mb-3 px-1">
+        <!-- 玩家 1 分數 -->
+        <div class="flex items-center gap-2 sm:gap-3 bg-slate-900/70 border border-cyan-500/40 rounded-xl px-3 sm:px-5 py-1.5 backdrop-blur-md shadow-[0_0_15px_rgba(0,243,255,0.15)]">
+            <div class="w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_10px_#00f3ff]"></div>
+            <span class="text-xs sm:text-sm font-bold text-cyan-300 tracking-wider">玩家 1</span>
+            <span id="score-p1" class="font-orbitron text-2xl sm:text-3xl font-black neon-text-cyan ml-1">0</span>
+        </div>
+
+        <!-- 中央資訊與按鈕群 -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5">
+            <div class="hidden md:flex items-center px-3 py-1 rounded-lg bg-slate-900/60 border border-white/10 text-xs text-slate-300 tracking-wider">
+                目標分數：<span id="target-score-display" class="font-orbitron font-bold text-white ml-1">5</span>
+            </div>
+            <button id="btn-pause" class="neon-btn rounded-xl px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5" title="暫停遊戲">
+                <svg id="icon-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                <svg id="icon-play" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                <span id="text-pause" class="hidden sm:inline">暫停</span>
+            </button>
+            <button id="btn-restart" class="neon-btn rounded-xl px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5" title="重新開始">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <span class="hidden sm:inline">重來</span>
+            </button>
+            <button id="btn-sound" class="neon-btn rounded-xl px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5" title="音效開關">
+                <svg id="icon-sound-on" class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+                <svg id="icon-sound-off" class="w-4 h-4 text-slate-400 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+                <span id="text-sound" class="hidden sm:inline">音效開</span>
+            </button>
+        </div>
+
+        <!-- 玩家 2 分數 -->
+        <div class="flex items-center gap-2 sm:gap-3 bg-slate-900/70 border border-pink-500/40 rounded-xl px-3 sm:px-5 py-1.5 backdrop-blur-md shadow-[0_0_15px_rgba(255,0,170,0.15)]">
+            <span id="score-p2" class="font-orbitron text-2xl sm:text-3xl font-black neon-text-magenta mr-1">0</span>
+            <span class="text-xs sm:text-sm font-bold text-pink-300 tracking-wider">玩家 2</span>
+            <div class="w-3 h-3 rounded-full bg-pink-500 shadow-[0_0_10px_#ff00aa]"></div>
+        </div>
+    </header>
+
+    <!-- 遊戲主畫布容器 -->
+    <main id="game-wrapper">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- 開始畫面覆蓋層 -->
+        <div id="overlay-start" class="absolute inset-0 bg-slate-950/82 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-6 z-20 transition-opacity duration-300">
+            <h1 class="font-orbitron text-2xl sm:text-4xl md:text-5xl font-black tracking-wider text-center mb-1">
+                <span class="neon-text-cyan">雙人霓虹</span>
+                <span class="neon-text-magenta">氣墊球</span>
+            </h1>
+            <p class="font-orbitron text-xs sm:text-sm tracking-[0.25em] text-slate-400 uppercase mb-4 sm:mb-6">Neon Air Hockey</p>
+
+            <!-- 目標分數選擇 -->
+            <div class="flex flex-col items-center mb-4 sm:mb-6">
+                <span class="text-xs sm:text-sm text-slate-300 mb-2 tracking-wider">選擇目標分數（先得者勝）</span>
+                <div class="flex items-center gap-2.5 sm:gap-3">
+                    <button class="neon-btn score-option-btn rounded-xl px-4 py-1.5 sm:px-5 sm:py-2 text-sm sm:text-base font-bold" data-score="3">3 分</button>
+                    <button class="neon-btn score-option-btn active rounded-xl px-4 py-1.5 sm:px-5 sm:py-2 text-sm sm:text-base font-bold" data-score="5">5 分</button>
+                    <button class="neon-btn score-option-btn rounded-xl px-4 py-1.5 sm:px-5 sm:py-2 text-sm sm:text-base font-bold" data-score="7">7 分</button>
+                </div>
+            </div>
+
+            <!-- 操控說明卡片 -->
+            <div class="grid grid-cols-2 gap-3 sm:gap-5 w-full max-w-md mb-5 sm:mb-7">
+                <!-- 玩家 1 -->
+                <div class="bg-slate-900/80 border border-cyan-500/40 rounded-xl p-3 flex flex-col items-center text-center shadow-[0_0_15px_rgba(0,243,255,0.12)]">
+                    <span class="text-xs sm:text-sm font-bold neon-text-cyan mb-2">玩家 1（左側）</span>
+                    <div class="flex flex-col items-center gap-1 mb-1.5">
+                        <span class="key-badge key-cyan">W</span>
+                        <div class="flex gap-1">
+                            <span class="key-badge key-cyan">A</span>
+                            <span class="key-badge key-cyan">S</span>
+                            <span class="key-badge key-cyan">D</span>
+                        </div>
+                    </div>
+                    <span class="text-[11px] text-slate-400">鍵盤移動 / 觸控滑鼠拖曳</span>
+                </div>
+                <!-- 玩家 2 -->
+                <div class="bg-slate-900/80 border border-pink-500/40 rounded-xl p-3 flex flex-col items-center text-center shadow-[0_0_15px_rgba(255,0,170,0.12)]">
+                    <span class="text-xs sm:text-sm font-bold neon-text-magenta mb-2">玩家 2（右側）</span>
+                    <div class="flex flex-col items-center gap-1 mb-1.5">
+                        <span class="key-badge key-magenta">↑</span>
+                        <div class="flex gap-1">
+                            <span class="key-badge key-magenta">←</span>
+                            <span class="key-badge key-magenta">↓</span>
+                            <span class="key-badge key-magenta">→</span>
+                        </div>
+                    </div>
+                    <span class="text-[11px] text-slate-400">方向鍵 / 觸控滑鼠拖曳</span>
+                </div>
+            </div>
+
+            <button id="btn-start" class="neon-btn-primary rounded-2xl px-10 py-3 text-lg sm:text-xl font-black tracking-widest cursor-pointer">
+                開始對戰
+            </button>
+        </div>
+
+        <!-- 暫停覆蓋層 -->
+        <div id="overlay-pause" class="hidden absolute inset-0 bg-slate-950/70 backdrop-blur-sm flex flex-col items-center justify-center z-20">
+            <h2 class="text-3xl sm:text-4xl font-black neon-text-white tracking-widest mb-6">遊戲暫停</h2>
+            <div class="flex gap-4">
+                <button id="btn-resume" class="neon-btn-primary rounded-xl px-7 py-2.5 text-base sm:text-lg font-bold tracking-wider">繼續遊戲</button>
+                <button id="btn-pause-menu" class="neon-btn rounded-xl px-6 py-2.5 text-base sm:text-lg font-bold tracking-wider">返回主選單</button>
+            </div>
+        </div>
+
+        <!-- 勝利結算覆蓋層 -->
+        <div id="overlay-gameover" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center p-4 z-20">
+            <span class="text-sm sm:text-base text-slate-300 tracking-widest mb-1">比賽結束</span>
+            <h2 id="winner-title" class="text-3xl sm:text-5xl font-black tracking-wider mb-3">玩家 1 獲勝！</h2>
+            <div id="final-score" class="font-orbitron text-2xl sm:text-4xl font-black mb-7 tracking-widest">
+                <span class="neon-text-cyan">5</span>
+                <span class="text-slate-500 mx-3">:</span>
+                <span class="neon-text-magenta">3</span>
+            </div>
+            <div class="flex gap-3 sm:gap-4">
+                <button id="btn-rematch" class="neon-btn-primary rounded-xl px-7 py-2.5 text-base sm:text-lg font-bold tracking-wider">再戰一局</button>
+                <button id="btn-gameover-menu" class="neon-btn rounded-xl px-6 py-2.5 text-base sm:text-lg font-bold tracking-wider">主選單</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部提示 -->
+    <footer class="mt-2 sm:mt-3 text-[11px] sm:text-xs text-slate-400 text-center tracking-wide">
+        提示：在平板或手機上，兩位玩家可同時用手指在各自半場拖曳擊球盤！
+    </footer>
+
+    <script>
+        /**
+         * Web Audio API 音效合成器
+         * 用於即時產生清脆的撞擊聲、牆壁反彈聲、倒數提示音、進球歡呼聲與勝利音效
+         */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        this.ctx = new AudioCtx();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                return this.enabled;
+            }
+
+            // 擊球盤撞擊圓盤音效（音量與音調隨速度變化）
+            playHit(intensity = 0.5) {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'triangle';
+                const baseFreq = 260 + Math.min(intensity, 1) * 320;
+                osc.frequency.setValueAtTime(baseFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(90, now + 0.09);
+
+                gain.gain.setValueAtTime(0.18 + Math.min(intensity, 1) * 0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.11);
+            }
+
+            // 牆壁反彈音效
+            playWall(intensity = 0.5) {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(180 + Math.min(intensity, 1) * 140, now);
+                osc.frequency.exponentialRampToValueAtTime(75, now + 0.07);
+
+                gain.gain.setValueAtTime(0.1 + Math.min(intensity, 1) * 0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.09);
+            }
+
+            // 倒數音效
+            playCountdown(isGo = false) {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = isGo ? 'square' : 'sine';
+                osc.frequency.setValueAtTime(isGo ? 880 : 440, now);
+                if (isGo) {
+                    osc.frequency.exponentialRampToValueAtTime(1320, now + 0.18);
+                }
+
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + (isGo ? 0.25 : 0.12));
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + (isGo ? 0.26 : 0.14));
+            }
+
+            // 進球歡呼和弦音效
+            playGoal() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.06);
+                    gain.gain.linearRampToValueAtTime(0.1, now + idx * 0.06 + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.45);
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(1800, now + idx * 0.06);
+
+                    osc.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.06);
+                    osc.stop(now + idx * 0.06 + 0.5);
+                });
+            }
+
+            // 勝利音效
+            playWin() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const melody = [
+                    { f: 523.25, t: 0, d: 0.12 },
+                    { f: 659.25, t: 0.12, d: 0.12 },
+                    { f: 783.99, t: 0.24, d: 0.12 },
+                    { f: 1046.5, t: 0.36, d: 0.45 }
+                ];
+                melody.forEach(n => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(n.f, now + n.t);
+                    gain.gain.setValueAtTime(0.18, now + n.t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + n.t);
+                    osc.stop(now + n.t + n.d + 0.02);
+                });
+            }
+        }
+
+        // 初始化 DOM 元素與畫布
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const sound = new SoundEngine();
+
+        const elScoreP1 = document.getElementById('score-p1');
+        const elScoreP2 = document.getElementById('score-p2');
+        const elTargetScoreDisplay = document.getElementById('target-score-display');
+
+        const overlayStart = document.getElementById('overlay-start');
+        const overlayPause = document.getElementById('overlay-pause');
+        const overlayGameOver = document.getElementById('overlay-gameover');
+
+        const btnStart = document.getElementById('btn-start');
+        const btnPause = document.getElementById('btn-pause');
+        const btnResume = document.getElementById('btn-resume');
+        const btnPauseMenu = document.getElementById('btn-pause-menu');
+        const btnRestart = document.getElementById('btn-restart');
+        const btnRematch = document.getElementById('btn-rematch');
+        const btnGameOverMenu = document.getElementById('btn-gameover-menu');
+        const btnSound = document.getElementById('btn-sound');
+
+        const iconPause = document.getElementById('icon-pause');
+        const iconPlay = document.getElementById('icon-play');
+        const textPause = document.getElementById('text-pause');
+
+        const iconSoundOn = document.getElementById('icon-sound-on');
+        const iconSoundOff = document.getElementById('icon-sound-off');
+        const textSound = document.getElementById('text-sound');
+
+        const winnerTitle = document.getElementById('winner-title');
+        const finalScore = document.getElementById('final-score');
+
+        // 邏輯座標系統 (16:9 固定比例，自動適配任何解析度與 DPR)
+        const WORLD_W = 1280;
+        const WORLD_H = 720;
+        const WALL_MARGIN = 22; // 邊框發光牆厚度
+        const GOAL_HALF_H = 125; // 球門半高度 (總寬 250)
+        const PUCK_RADIUS = 24;
+        const PADDLE_RADIUS = 38;
+        const MAX_PUCK_SPEED = 24;
+        const PADDLE_SPEED = 11.5;
+
+        // 遊戲狀態
+        let gameState = 'menu'; // 'menu' | 'countdown' | 'playing' | 'paused' | 'gameover'
+        let targetScore = 5;
+        let scores = { p1: 0, p2: 0 };
+        let countdownTimer = 0;
+        let countdownValue = 3;
+        let lastGoalScorer = null; // 紀錄進球方，讓失球方獲得發球權
+        let shakeTime = 0;
+        let shakeMagnitude = 0;
+
+        // 實體物件
+        const p1 = {
+            x: 200, y: WORLD_H / 2,
+            vx: 0, vy: 0,
+            prevX: 200, prevY: WORLD_H / 2,
+            r: PADDLE_RADIUS,
+            color: '#00f3ff',
+            glow: 'rgba(0, 243, 255, 0.8)'
+        };
+
+        const p2 = {
+            x: WORLD_W - 200, y: WORLD_H / 2,
+            vx: 0, vy: 0,
+            prevX: WORLD_W - 200, prevY: WORLD_H / 2,
+            r: PADDLE_RADIUS,
+            color: '#ff00aa',
+            glow: 'rgba(255, 0, 170, 0.8)'
+        };
+
+        const puck = {
+            x: WORLD_W / 2, y: WORLD_H / 2,
+            vx: 0, vy: 0,
+            r: PUCK_RADIUS,
+            trail: [] // 殘影拖尾
+        };
+
+        // 粒子效果陣列
+        let particles = [];
+
+        // 鍵盤狀態
+        const keys = {};
+
+        // 多點觸控 / 滑鼠追蹤對應表
+        const activePointers = new Map(); // pointerId -> { player: 1|2, targetX, targetY }
+
+        /**
+         * 響應式調整 Canvas 尺寸（支援高 DPR 螢幕）
+         */
+        function resizeCanvas() {
+            const wrapper = document.getElementById('game-wrapper');
+            const rect = wrapper.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        /**
+         * 將瀏覽器事件座標轉換為遊戲世界座標 (1280x720)
+         */
+        function clientToWorld(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = WORLD_W / rect.width;
+            const scaleY = WORLD_H / rect.height;
+            return {
+                x: (clientX - rect.left) * scaleX,
+                y: (clientY - rect.top) * scaleY
+            };
+        }
+
+        /**
+         * 限制玩家擊球盤在自己的半場內
+         */
+        function clampPaddle(paddle, isLeft) {
+            const minY = WALL_MARGIN + paddle.r;
+            const maxY = WORLD_H - WALL_MARGIN - paddle.r;
+            let minX, maxX;
+            if (isLeft) {
+                minX = WALL_MARGIN + paddle.r;
+                maxX = WORLD_W / 2 - paddle.r - 4;
+            } else {
+                minX = WORLD_W / 2 + paddle.r + 4;
+                maxX = WORLD_W - WALL_MARGIN - paddle.r;
+            }
+            paddle.x = Math.max(minX, Math.min(maxX, paddle.x));
+            paddle.y = Math.max(minY, Math.min(maxY, paddle.y));
+        }
+
+        /**
+         * 產生霓虹爆炸粒子
+         */
+        function spawnParticles(x, y, color, count = 28, speedMult = 1) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = (2 + Math.random() * 7.5) * speedMult;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 1,
+                    decay: 0.018 + Math.random() * 0.028,
+                    size: 2 + Math.random() * 4.5,
+                    color
+                });
+            }
+        }
+
+        /**
+         * 觸發畫面震動
+         */
+        function triggerShake(magnitude = 10, duration = 0.25) {
+            shakeMagnitude = magnitude;
+            shakeTime = duration;
+        }
+
+        /**
+         * 重置回合位置（進球後或開始時）
+         */
+        function resetPositions(serveTo = 'center') {
+            p1.x = 180;
+            p1.y = WORLD_H / 2;
+            p1.prevX = p1.x;
+            p1.prevY = p1.y;
+            p1.vx = 0; p1.vy = 0;
+
+            p2.x = WORLD_W - 180;
+            p2.y = WORLD_H / 2;
+            p2.prevX = p2.x;
+            p2.prevY = p2.y;
+            p2.vx = 0; p2.vy = 0;
+
+            puck.trail = [];
+            puck.vx = 0;
+            puck.vy = 0;
+
+            if (serveTo === 'p1') {
+                puck.x = WORLD_W * 0.34;
+                puck.y = WORLD_H / 2;
+            } else if (serveTo === 'p2') {
+                puck.x = WORLD_W * 0.66;
+                puck.y = WORLD_H / 2;
+            } else {
+                puck.x = WORLD_W / 2;
+                puck.y = WORLD_H / 2;
+            }
+        }
+
+        /**
+         * 開始倒數發球
+         */
+        function startCountdown(serveTo = 'center') {
+            resetPositions(serveTo);
+            gameState = 'countdown';
+            countdownValue = 3;
+            countdownTimer = 0.85; // 每秒節奏稍微緊湊更有街機感
+            sound.playCountdown(false);
+        }
+
+        /**
+         * 開始新遊戲
+         */
+        function startNewGame() {
+            sound.init();
+            scores.p1 = 0;
+            scores.p2 = 0;
+            updateScoreUI();
+            particles = [];
+            activePointers.clear();
+            overlayStart.classList.add('hidden');
+            overlayPause.classList.add('hidden');
+            overlayGameOver.classList.add('hidden');
+            updatePauseButtonUI(false);
+            startCountdown('center');
+        }
+
+        function updateScoreUI() {
+            elScoreP1.textContent = scores.p1;
+            elScoreP2.textContent = scores.p2;
+        }
+
+        function updatePauseButtonUI(isPaused) {
+            if (isPaused) {
+                iconPause.classList.add('hidden');
+                iconPlay.classList.remove('hidden');
+                textPause.textContent = '繼續';
+            } else {
+                iconPause.classList.remove('hidden');
+                iconPlay.classList.add('hidden');
+                textPause.textContent = '暫停';
+            }
+        }
+
+        function togglePause() {
+            if (gameState === 'playing') {
+                gameState = 'paused';
+                overlayPause.classList.remove('hidden');
+                updatePauseButtonUI(true);
+            } else if (gameState === 'paused') {
+                gameState = 'playing';
+                overlayPause.classList.add('hidden');
+                updatePauseButtonUI(false);
+            }
+        }
+
+        function returnToMenu() {
+            gameState = 'menu';
+            activePointers.clear();
+            overlayPause.classList.add('hidden');
+            overlayGameOver.classList.add('hidden');
+            overlayStart.classList.remove('hidden');
+            updatePauseButtonUI(false);
+            resetPositions('center');
+        }
+
+        /**
+         * 處理圓盤與擊球盤的彈性碰撞
+         */
+        function resolvePaddleCollision(paddle) {
+            const dx = puck.x - paddle.x;
+            const dy = puck.y - paddle.y;
+            const dist = Math.hypot(dx, dy);
+            const minDist = puck.r + paddle.r;
+
+            if (dist < minDist && dist > 0.0001) {
+                const nx = dx / dist;
+                const ny = dy / dist;
+
+                // 推開重疊部分避免卡住
+                const overlap = minDist - dist;
+                puck.x += nx * overlap;
+                puck.y += ny * overlap;
+
+                // 相對速度
+                const rvx = puck.vx - paddle.vx;
+                const rvy = puck.vy - paddle.vy;
+                const relVelAlongNormal = rvx * nx + rvy * ny;
+
+                // 計算反彈與力道加成
+                const restitution = 0.92;
+                let impulse = -(1 + restitution) * relVelAlongNormal;
+                if (impulse < 2.5) impulse = 2.5; // 確保輕碰也有回饋
+
+                puck.vx += nx * impulse + paddle.vx * 0.45;
+                puck.vy += ny * impulse + paddle.vy * 0.45;
+
+                // 限制最大速度防止穿透
+                const speed = Math.hypot(puck.vx, puck.vy);
+                if (speed > MAX_PUCK_SPEED) {
+                    puck.vx = (puck.vx / speed) * MAX_PUCK_SPEED;
+                    puck.vy = (puck.vy / speed) * MAX_PUCK_SPEED;
+                }
+
+                // 特效與音效
+                const intensity = Math.min(speed / MAX_PUCK_SPEED, 1);
+                sound.playHit(intensity);
+                spawnParticles(paddle.x + nx * paddle.r, paddle.y + ny * paddle.r, paddle.color, 10, 0.7 + intensity * 0.6);
+                if (intensity > 0.7) {
+                    triggerShake(3.5, 0.1);
+                }
+            }
+        }
+
+        /**
+         * 更新物理與遊戲邏輯
+         */
+        let lastTime = performance.now();
+        function update(dt) {
+            // 畫面震動衰減
+            if (shakeTime > 0) {
+                shakeTime = Math.max(0, shakeTime - dt);
+            }
+
+            // 更新粒子
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.vx *= 0.95;
+                pt.vy *= 0.95;
+                pt.life -= pt.decay;
+                if (pt.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            if (gameState === 'countdown') {
+                countdownTimer -= dt;
+                if (countdownTimer <= 0) {
+                    countdownValue--;
+                    if (countdownValue > 0) {
+                        countdownTimer = 0.85;
+                        sound.playCountdown(false);
+                    } else {
+                        gameState = 'playing';
+                        sound.playCountdown(true);
+                    }
+                }
+                return;
+            }
+
+            if (gameState !== 'playing') return;
+
+            // 記錄前一幀位置以計算撃球盤速度
+            p1.prevX = p1.x; p1.prevY = p1.y;
+            p2.prevX = p2.x; p2.prevY = p2.y;
+
+            // 1. 鍵盤移動玩家 1 (WASD)
+            let p1kx = 0, p1ky = 0;
+            if (keys['KeyW']) p1ky -= 1;
+            if (keys['KeyS']) p1ky += 1;
+            if (keys['KeyA']) p1kx -= 1;
+            if (keys['KeyD']) p1kx += 1;
+            if (p1kx !== 0 || p1ky !== 0) {
+                const len = Math.hypot(p1kx, p1ky);
+                p1.x += (p1kx / len) * PADDLE_SPEED;
+                p1.y += (p1ky / len) * PADDLE_SPEED;
+            }
+
+            // 2. 鍵盤移動玩家 2 (方向鍵)
+            let p2kx = 0, p2ky = 0;
+            if (keys['ArrowUp']) p2ky -= 1;
+            if (keys['ArrowDown']) p2ky += 1;
+            if (keys['ArrowLeft']) p2kx -= 1;
+            if (keys['ArrowRight']) p2kx += 1;
+            if (p2kx !== 0 || p2ky !== 0) {
+                const len = Math.hypot(p2kx, p2ky);
+                p2.x += (p2kx / len) * PADDLE_SPEED;
+                p2.y += (p2ky / len) * PADDLE_SPEED;
+            }
+
+            // 3. 觸控／滑鼠拖曳平滑追蹤
+            activePointers.forEach(ptr => {
+                const targetPaddle = ptr.player === 1 ? p1 : p2;
+                targetPaddle.x += (ptr.targetX - targetPaddle.x) * 0.45;
+                targetPaddle.y += (ptr.targetY - targetPaddle.y) * 0.45;
+            });
+
+            // 限制擊球盤活動範圍
+            clampPaddle(p1, true);
+            clampPaddle(p2, false);
+
+            // 計算實際速度向量
+            p1.vx = p1.x - p1.prevX;
+            p1.vy = p1.y - p1.prevY;
+            p2.vx = p2.x - p2.prevX;
+            p2.vy = p2.y - p2.prevY;
+
+            // 4. 更新圓盤位置與微小摩擦力
+            puck.x += puck.vx;
+            puck.y += puck.vy;
+            puck.vx *= 0.996;
+            puck.vy *= 0.996;
+
+            // 紀錄拖尾殘影
+            puck.trail.unshift({ x: puck.x, y: puck.y });
+            if (puck.trail.length > 14) puck.trail.pop();
+
+            // 5. 上下牆壁反彈
+            if (puck.y - puck.r < WALL_MARGIN) {
+                puck.y = WALL_MARGIN + puck.r;
+                puck.vy = Math.abs(puck.vy) * 0.96;
+                sound.playWall(Math.hypot(puck.vx, puck.vy) / MAX_PUCK_SPEED);
+                spawnParticles(puck.x, WALL_MARGIN, '#e2e8f0', 6, 0.45);
+            } else if (puck.y + puck.r > WORLD_H - WALL_MARGIN) {
+                puck.y = WORLD_H - WALL_MARGIN - puck.r;
+                puck.vy = -Math.abs(puck.vy) * 0.96;
+                sound.playWall(Math.hypot(puck.vx, puck.vy) / MAX_PUCK_SPEED);
+                spawnParticles(puck.x, WORLD_H - WALL_MARGIN, '#e2e8f0', 6, 0.45);
+            }
+
+            // 6. 左右牆壁與球門判定
+            const inGoalRange = Math.abs(puck.y - WORLD_H / 2) < GOAL_HALF_H - puck.r * 0.25;
+
+            if (puck.x - puck.r < WALL_MARGIN) {
+                if (inGoalRange) {
+                    // 玩家 2 進球！
+                    handleGoal(2);
+                    return;
+                } else {
+                    puck.x = WALL_MARGIN + puck.r;
+                    puck.vx = Math.abs(puck.vx) * 0.96;
+                    sound.playWall(Math.hypot(puck.vx, puck.vy) / MAX_PUCK_SPEED);
+                    spawnParticles(WALL_MARGIN, puck.y, '#00f3ff', 6, 0.45);
+                }
+            } else if (puck.x + puck.r > WORLD_W - WALL_MARGIN) {
+                if (inGoalRange) {
+                    // 玩家 1 進球！
+                    handleGoal(1);
+                    return;
+                } else {
+                    puck.x = WORLD_W - WALL_MARGIN - puck.r;
+                    puck.vx = -Math.abs(puck.vx) * 0.96;
+                    sound.playWall(Math.hypot(puck.vx, puck.vy) / MAX_PUCK_SPEED);
+                    spawnParticles(WORLD_W - WALL_MARGIN, puck.y, '#ff00aa', 6, 0.45);
+                }
+            }
+
+            // 7. 擊球盤碰撞判定
+            resolvePaddleCollision(p1);
+            resolvePaddleCollision(p2);
+        }
+
+        /**
+         * 處理進球邏輯
+         */
+        function handleGoal(scorer) {
+            sound.playGoal();
+            triggerShake(14, 0.35);
+
+            if (scorer === 1) {
+                scores.p1++;
+                spawnParticles(WORLD_W - WALL_MARGIN, puck.y, '#00f3ff', 55, 1.45);
+                spawnParticles(WORLD_W - WALL_MARGIN, puck.y, '#ffffff', 25, 1.2);
+                lastGoalScorer = 1;
+            } else {
+                scores.p2++;
+                spawnParticles(WALL_MARGIN, puck.y, '#ff00aa', 55, 1.45);
+                spawnParticles(WALL_MARGIN, puck.y, '#ffffff', 25, 1.2);
+                lastGoalScorer = 2;
+            }
+
+            updateScoreUI();
+
+            // 檢查是否達到目標分數
+            if (scores.p1 >= targetScore || scores.p2 >= targetScore) {
+                gameState = 'gameover';
+                sound.playWin();
+                const isP1Win = scores.p1 >= targetScore;
+                winnerTitle.textContent = isP1Win ? '玩家 1 獲勝！' : '玩家 2 獲勝！';
+                winnerTitle.className = `text-3xl sm:text-5xl font-black tracking-wider mb-3 ${isP1Win ? 'neon-text-cyan' : 'neon-text-magenta'}`;
+                finalScore.innerHTML = `<span class="neon-text-cyan">${scores.p1}</span><span class="text-slate-500 mx-3">:</span><span class="neon-text-magenta">${scores.p2}</span>`;
+                setTimeout(() => {
+                    if (gameState === 'gameover') {
+                        overlayGameOver.classList.remove('hidden');
+                    }
+                }, 450);
+            } else {
+                // 失球方發球
+                startCountdown(scorer === 1 ? 'p2' : 'p1');
+            }
+        }
+
+        /**
+         * 繪製球台、中線、球門、殘影、實體與粒子
+         */
+        function draw() {
+            ctx.save();
+            // 套用縮放比例
+            const scaleX = canvas.width / WORLD_W;
+            const scaleY = canvas.height / WORLD_H;
+            ctx.scale(scaleX, scaleY);
+
+            // 畫面震動位移
+            if (shakeTime > 0) {
+                const sx = (Math.random() - 0.5) * shakeMagnitude * 2;
+                const sy = (Math.random() - 0.5) * shakeMagnitude * 2;
+                ctx.translate(sx, sy);
+            }
+
+            // 1. 背景深色網格
+            ctx.fillStyle = '#070a13';
+            ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            ctx.lineWidth = 1;
+            const gridSize = 40;
+            ctx.beginPath();
+            for (let x = 0; x <= WORLD_W; x += gridSize) {
+                ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H);
+            }
+            for (let y = 0; y <= WORLD_H; y += gridSize) {
+                ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y);
+            }
+            ctx.stroke();
+
+            // 2. 中線與中圈
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([14, 10]);
+            ctx.beginPath();
+            ctx.moveTo(WORLD_W / 2, WALL_MARGIN);
+            ctx.lineTo(WORLD_W / 2, WORLD_H - WALL_MARGIN);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.beginPath();
+            ctx.arc(WORLD_W / 2, WORLD_H / 2, 105, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(0, 243, 255, 0.25)';
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(WORLD_W / 2, WORLD_H / 2, 12, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+            ctx.fill();
+            ctx.restore();
+
+            // 3. 左右球門區（發光半圓）
+            const goalTop = WORLD_H / 2 - GOAL_HALF_H;
+            const goalBottom = WORLD_H / 2 + GOAL_HALF_H;
+
+            // 左球門禁區（青藍）
+            ctx.save();
+            ctx.strokeStyle = 'rgba(0, 243, 255, 0.35)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(WALL_MARGIN, WORLD_H / 2, GOAL_HALF_H + 10, -Math.PI / 2, Math.PI / 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // 右球門禁區（桃紅）
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 0, 170, 0.35)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(WORLD_W - WALL_MARGIN, WORLD_H / 2, GOAL_HALF_H + 10, Math.PI / 2, -Math.PI / 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // 4. 外圍發光邊框（球門位置留空並加上燈條）
+            ctx.save();
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+
+            // 左側上下牆 (青藍)
+            ctx.strokeStyle = '#00f3ff';
+            ctx.shadowColor = '#00f3ff';
+            ctx.shadowBlur = 16;
+            ctx.beginPath();
+            ctx.moveTo(WALL_MARGIN, WALL_MARGIN);
+            ctx.lineTo(WALL_MARGIN, goalTop);
+            ctx.moveTo(WALL_MARGIN, goalBottom);
+            ctx.lineTo(WALL_MARGIN, WORLD_H - WALL_MARGIN);
+            ctx.moveTo(WALL_MARGIN, WALL_MARGIN);
+            ctx.lineTo(WORLD_W / 2, WALL_MARGIN);
+            ctx.moveTo(WALL_MARGIN, WORLD_H - WALL_MARGIN);
+            ctx.lineTo(WORLD_W / 2, WORLD_H - WALL_MARGIN);
+            ctx.stroke();
+
+            // 右側上下牆 (桃紅)
+            ctx.strokeStyle = '#ff00aa';
+            ctx.shadowColor = '#ff00aa';
+            ctx.shadowBlur = 16;
+            ctx.beginPath();
+            ctx.moveTo(WORLD_W - WALL_MARGIN, WALL_MARGIN);
+            ctx.lineTo(WORLD_W - WALL_MARGIN, goalTop);
+            ctx.moveTo(WORLD_W - WALL_MARGIN, goalBottom);
+            ctx.lineTo(WORLD_W - WALL_MARGIN, WORLD_H - WALL_MARGIN);
+            ctx.moveTo(WORLD_W / 2, WALL_MARGIN);
+            ctx.lineTo(WORLD_W - WALL_MARGIN, WALL_MARGIN);
+            ctx.moveTo(WORLD_W / 2, WORLD_H - WALL_MARGIN);
+            ctx.lineTo(WORLD_W - WALL_MARGIN, WORLD_H - WALL_MARGIN);
+            ctx.stroke();
+            ctx.restore();
+
+            // 5. 圓盤拖尾殘影
+            for (let i = puck.trail.length - 1; i >= 0; i--) {
+                const pos = puck.trail[i];
+                const ratio = 1 - i / puck.trail.length;
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, puck.r * (0.45 + ratio * 0.5), 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${ratio * 0.22})`;
+                ctx.fill();
+            }
+
+            // 6. 繪製圓盤 (Puck)
+            ctx.save();
+            ctx.shadowColor = '#ffffff';
+            ctx.shadowBlur = 22;
+            ctx.beginPath();
+            ctx.arc(puck.x, puck.y, puck.r, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            // 內圈科技環
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(puck.x, puck.y, puck.r * 0.58, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // 7. 繪製擊球盤 (Paddles)
+            drawPaddle(p1);
+            drawPaddle(p2);
+
+            // 8. 繪製粒子
+            particles.forEach(pt => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, pt.life);
+                ctx.fillStyle = pt.color;
+                ctx.shadowColor = pt.color;
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 9. 倒數數字顯示
+            if (gameState === 'countdown') {
+                ctx.save();
+                ctx.font = '900 120px Orbitron, Noto Sans TC, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowColor = '#00f3ff';
+                ctx.shadowBlur = 35;
+                ctx.fillText(countdownValue > 0 ? countdownValue : 'GO!', WORLD_W / 2, WORLD_H / 2);
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        function drawPaddle(paddle) {
+            ctx.save();
+            // 外發光圈
+            ctx.shadowColor = paddle.color;
+            ctx.shadowBlur = 24;
+            ctx.beginPath();
+            ctx.arc(paddle.x, paddle.y, paddle.r, 0, Math.PI * 2);
+            ctx.fillStyle = '#0f172a';
+            ctx.fill();
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = paddle.color;
+            ctx.stroke();
+
+            // 內握把亮圈
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.arc(paddle.x, paddle.y, paddle.r * 0.45, 0, Math.PI * 2);
+            ctx.fillStyle = paddle.color;
+            ctx.fill();
+            ctx.restore();
+        }
+
+        /**
+         * 主遊戲迴圈
+         */
+        function loop(now) {
+            const dt = Math.min((now - lastTime) / 1000, 0.05);
+            lastTime = now;
+            update(dt);
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        // 鍵盤事件監聽（防止方向鍵捲動頁面）
+        window.addEventListener('keydown', (e) => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+            keys[e.code] = true;
+            if (e.code === 'KeyP' || e.code === 'Escape') {
+                if (gameState === 'playing' || gameState === 'paused') {
+                    togglePause();
+                }
+            }
+        }, { passive: false });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        // 觸控與滑鼠拖曳事件 (使用 Pointer Events 完美支援雙人多點觸控與滑鼠)
+        canvas.addEventListener('pointerdown', (e) => {
+            sound.init();
+            if (gameState !== 'playing') return;
+            canvas.setPointerCapture(e.pointerId);
+            const pos = clientToWorld(e.clientX, e.clientY);
+            const player = pos.x < WORLD_W / 2 ? 1 : 2;
+            activePointers.set(e.pointerId, { player, targetX: pos.x, targetY: pos.y });
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (!activePointers.has(e.pointerId)) return;
+            const pos = clientToWorld(e.clientX, e.clientY);
+            const ptr = activePointers.get(e.pointerId);
+            ptr.targetX = pos.x;
+            ptr.targetY = pos.y;
+        });
+
+        function releasePointer(e) {
+            activePointers.delete(e.pointerId);
+        }
+        canvas.addEventListener('pointerup', releasePointer);
+        canvas.addEventListener('pointercancel', releasePointer);
+
+        // UI 按鈕事件綁定
+        document.querySelectorAll('.score-option-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.score-option-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                targetScore = parseInt(btn.dataset.score, 10);
+                elTargetScoreDisplay.textContent = targetScore;
+            });
+        });
+
+        btnStart.addEventListener('click', startNewGame);
+        btnPause.addEventListener('click', togglePause);
+        btnResume.addEventListener('click', togglePause);
+        btnPauseMenu.addEventListener('click', returnToMenu);
+        btnRestart.addEventListener('click', startNewGame);
+        btnRematch.addEventListener('click', startNewGame);
+        btnGameOverMenu.addEventListener('click', returnToMenu);
+
+        btnSound.addEventListener('click', () => {
+            sound.init();
+            const isOn = sound.toggle();
+            if (isOn) {
+                iconSoundOn.classList.remove('hidden');
+                iconSoundOff.classList.add('hidden');
+                textSound.textContent = '音效開';
+            } else {
+                iconSoundOn.classList.add('hidden');
+                iconSoundOff.classList.remove('hidden');
+                textSound.textContent = '靜音';
+            }
+        });
+
+        // 啟動渲染迴圈
+        window.onload = function () {
+            resizeCanvas();
+            requestAnimationFrame(loop);
+        };
+    </script>
+</body>
+</html>
